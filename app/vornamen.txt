@@ -1,0 +1,22 @@
+# Häufige Vornamen in Deutschland (für das Aufteilen von „Name Vorname“ auf Listen).
+Aaron Achim Adam Adrian Agnes Alexander Alexandra Alfred Ali Alina Alexa Amelie Andrea Andreas Angela Angelika Anja Anke Anna Anne Annette Anni Anton Antonia Arne Arnold Astrid August Axel
+Barbara Bastian Ben Benedikt Benjamin Bernd Bernhard Bettina Birgit Björn Bodo Brigitte Bruno Burkhard
+Carina Carl Carla Carlo Carmen Carolin Caroline Carsten Charlotte Christa Christian Christiane Christina Christine Christoph Clara Claudia Clemens Constantin Cornelia
+Dagmar Daniel Daniela David Dennis Detlef Diana Dieter Dietmar Dirk Dominik Doris Dorothea
+Edgar Egon Elena Elias Elisabeth Elke Ella Emil Emilia Emily Emma Erik Erika Erich Ernst Erwin Esther Eva Ewald
+Fabian Felix Finn Florian Frank Franz Franziska Frederik Frieda Friedrich Fritz
+Gabriele Georg Gerd Gerda Gerhard Gisela Gregor Gudrun Günter Günther Gustav
+Hanna Hannah Hannes Hans Harald Hartmut Heike Heiko Heinz Heinrich Helena Helga Helmut Hendrik Henning Henry Herbert Hermann Hilde Holger Horst Hubert Hugo
+Ida Ilse Ina Ines Inga Inge Ingo Ingrid Irene Iris Isabel Isabell
+Jakob Jan Jana Jannik Jens Jessica Joachim Jochen Johann Johanna Johannes Jonas Jonathan Jörg Josef Julia Julian Juliane Julius Jürgen Justus Jutta
+Kai Karin Karl Karla Karsten Katharina Kathrin Katja Katrin Kerstin Kevin Kilian Kim Klara Klaus Konrad Kristina
+Lara Lars Laura Lea Leah Lena Lennart Leo Leon Leonie Lina Linda Lisa Lotta Louis Luca Lucas Luis Luise Lukas Lutz
+Madeleine Madeline Maik Malte Manfred Manuel Manuela Marc Marcel Marco Marcus Maren Margarete Maria Marie Marina Mario Marion Mark Markus Marlene Martha Martin Martina Mathias Mats Matthias Max Maximilian Maya Melanie Merle Mia Michael Michaela Mike Milan Mira Miriam Monika Moritz
+Nadine Nadja Nele Nicole Niklas Nico Nicolas Nils Nina Noah Nora Norbert
+Olaf Ole Oliver Oskar Otto
+Pascal Patrick Paul Paula Peter Petra Philipp Pia
+Rainer Ralf Ralph Regina Reinhard Renate René Richard Robert Robin Roland Rolf Ronja Rosa Rudolf Rüdiger
+Sabine Sabrina Sandra Sara Sarah Sascha Sebastian Silke Simon Simone Sina Sofia Sonja Sophia Sophie Stefan Stefanie Steffen Stephan Stephanie Susanne Svea Sven Svenja Swen Sylvia
+Tanja Tatjana Thea Theo Thomas Thorsten Tilo Tim Timo Tina Tizian Tobias Tom Torsten Udo Ulf Ulrich Ulrike Ursula Ute Uwe
+Valentin Vanessa Vera Verena Viktor Viktoria
+Waltraud Walter Werner Wilhelm Willi Wolfgang Yannick Yvonne Zoe

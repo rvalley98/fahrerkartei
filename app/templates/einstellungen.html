@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Einstellungen</h1>
+<form method="post" action="/einstellungen" class="card" style="max-width:760px">
+  <div class="grid">
+    <label class="f">Führerscheinkontrolle alle … Monate<input type="number" name="fs_monate" min="1" max="36" value="{{ e.fs_monate }}"></label>
+    <label class="f">Blaulichtunterweisung alle … Monate<input type="number" name="blaulicht_monate" min="1" max="36" value="{{ e.blaulicht_monate }}"></label>
+    <label class="f">„Bald fällig“ … Tage vorher<input type="number" name="vorwarnung_tage" min="0" max="365" value="{{ e.vorwarnung_tage }}"></label>
+  </div>
+  <h3>Wie wird gezählt?</h3>
+  <label class="row small" style="align-items:flex-start;margin-bottom:6px"><input type="radio" name="modus" value="abstand" {{ 'checked' if e.modus != 'kalender' }}>
+    <span><b>Abstand</b> – fällig {{ e.fs_monate }} bzw. {{ e.blaulicht_monate }} Monate nach der letzten (Kontrolle am 15.03. → wieder fällig am 15.09.).</span></label>
+  <label class="row small" style="align-items:flex-start"><input type="radio" name="modus" value="kalender" {{ 'checked' if e.modus == 'kalender' }}>
+    <span><b>Kalender</b> – einmal je Halbjahr bzw. Kalenderjahr (Kontrolle im März → fällig bis 31.12.; bei 6 Monaten je Halbjahr). Lässt mehr Spielraum beim Termin.</span></label>
+  <label class="f" style="margin-top:12px">Name der Gliederung (für die Druckansicht)<input type="text" name="organisation" value="{{ e.organisation }}"></label>
+  <button class="primary">Speichern</button>
+</form>
+<div class="card small" style="max-width:760px">
+  <b>Datenordner:</b> <code>{{ data_dir }}</code><br>
+  Alle Angaben stehen in <code>kartei.json</code>, die Fotos in <code>nachweise/</code>; eine tägliche Sicherung der letzten 30 Tage liegt in <code>sicherung/</code>.
+  Den Ordner bitte zusätzlich mit Time Machine / Dateiversionsverlauf sichern.
+</div>
+{% endblock %}

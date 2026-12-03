@@ -1,0 +1,51 @@
+Fahrerkartei – Installation auf dem Mac
+=======================================
+
+Die Fahrerkartei führt die Fahrer einer Gliederung: Führerscheinklassen, halbjährliche
+Führerscheinkontrolle, jährliche Blaulichtunterweisung, Fahrer- und Fahrzeugeinweisungen,
+Schlüssel. Protokolle werden als Foto oder Scan abgelegt, die Namen auf Wunsch automatisch
+erkannt. Alles läuft auf diesem Mac – nichts wird ins Internet hochgeladen.
+
+Voraussetzung: Mac mit Apple-Chip (M1 oder neuer), macOS 13 Ventura oder neuer.
+
+
+Installieren
+------------
+1. „Fahrerkartei“ in den Ordner „Programme“ ziehen.
+
+2. Erster Start: Die App ist nicht bei Apple registriert (das kostet eine jährliche
+   Gebühr). macOS meldet deshalb beim ersten Öffnen, dass sie nicht geprüft werden kann.
+   - Meldung mit „Fertig“ schließen.
+   - Systemeinstellungen → Datenschutz & Sicherheit → nach unten scrollen →
+     bei „Fahrerkartei“ auf „Dennoch öffnen“ klicken und bestätigen.
+   Das ist nur einmal nötig.
+
+3. Die App öffnet sich im Browser (http://127.0.0.1:8766 – diese Adresse funktioniert
+   nur auf diesem Mac). Oben in der Menüleiste erscheint ein kleines Karten-Symbol:
+   Öffnen, Datenordner zeigen, Datenordner ändern, Protokoll anzeigen, Beenden.
+   Schließt man nur den Browser-Tab, läuft die App im Hintergrund weiter.
+   Die Dotationslisten können gleichzeitig laufen.
+
+
+Namenserkennung einrichten (einmalig, optional)
+-----------------------------------------------
+Die Erkennung ist in der App enthalten. Nur das Erkennungsmodell (ca. 6 GB) muss einmal
+geladen werden: oben in der App auf „Modell jetzt laden“ klicken. Ist es schon für die
+Dotationslisten geladen, wird es mitbenutzt. Empfohlen: mindestens 16 GB Arbeitsspeicher,
+macOS 14 oder neuer. Ohne Modell funktioniert alles; die Teilnehmer werden dann von Hand
+angehakt.
+
+
+Daten
+-----
+Alles liegt in  Dokumente/Fahrerkartei  (kartei.json und die Fotos in „nachweise“).
+Darin stehen personenbezogene Daten – den Mac mit einem Kennwort schützen und den Ordner
+regelmäßig sichern (Time Machine oder NAS). Beim Löschen der App bleibt er erhalten.
+
+
+Probleme
+--------
+- Seite öffnet sich nicht: Menüleisten-Symbol → „Öffnen“; fehlt das Symbol, App neu starten.
+- Fehler: Menüleisten-Symbol → „Protokoll anzeigen“.
+
+Unterstützen: https://buymeacoffee.com/rvalley98

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Kontrollen &amp; Unterweisungen</h1>
+<div class="card">
+  <h2>Neu erfassen / Protokoll einlesen</h2>
+  <form method="post" action="/termine/neu" enctype="multipart/form-data">
+    <div class="grid">
+      <label class="f">Art<select name="art" id="art" onchange="document.getElementById('fz').style.display = this.value == 'fahrzeug' ? '' : 'none'">
+        {% for key, title in ARTEN.items() %}<option value="{{ key }}" {{ 'selected' if key == (neu_art or 'fahrer') }}>{{ title }}</option>{% endfor %}
+      </select></label>
+      <label class="f">Datum (vom Protokoll)<input type="date" name="datum"></label>
+      <label class="f">Durchgeführt von<input type="text" name="unterweiser"></label>
+      <label class="f">Thema (optional)<input type="text" name="thema"></label>
+    </div>
+    <div id="fz" style="{{ '' if neu_art == 'fahrzeug' else 'display:none' }}" class="small">
+      {% if fahrzeuge %}Fahrzeuge: {% for v in fahrzeuge if v.aktiv %}<label style="margin-right:12px"><input type="checkbox" name="fahrzeuge" value="{{ v.id }}"> {{ v.bezeichnung }}</label>{% endfor %}
+      {% else %}<span class="muted">Noch keine Fahrzeuge – zuerst unter <a href="/fahrzeuge">Fahrzeuge</a> anlegen.</span>{% endif %}
+    </div>
+    <label class="f" style="margin-top:8px">Fotos oder Scans des Protokolls (JPG, HEIC vom iPhone, PNG, PDF – mehrere auf einmal möglich)
+      <input type="file" name="dateien" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.tif,.tiff,.webp,image/*"></label>
+    <label class="small row"><input type="checkbox" name="einzeln" value="1"> Jedes Foto ist ein eigenes Protokoll (z. B. Einweisungsbögen je Person) – legt einen Termin pro Datei an</label>
+    <label class="small row" style="margin-bottom:10px"><input type="checkbox" name="erkennen" value="1" checked> Namen, Klassen, Datum und Fahrzeug automatisch vorschlagen (Namenserkennung)</label>
+    <button class="primary">Anlegen</button>
+    <span class="small muted">Ohne Datei geht es auch: dann die Teilnehmer auf der nächsten Seite von Hand anhaken. Das Datum kann die Erkennung vorschlagen.</span>
+  </form>
+</div>
+
+<div class="card">
+  <div class="tabs">
+    <a class="{{ 'on' if not art }}" href="/termine">Alle</a>
+    {% for key, title in ARTEN.items() %}<a class="{{ 'on' if art == key }}" href="/termine?art={{ key }}">{{ title }}</a>{% endfor %}
+  </div>
+  {% if termine %}
+  <form method="post" action="/termine/loeschen" id="auswahl"></form>
+  <table>
+    <tr><th><input type="checkbox" title="alle auswählen" onclick="document.querySelectorAll('input[name=auswahl]').forEach(c => c.checked = this.checked)"></th><th>Datum</th><th>Art</th><th>Thema / Fahrzeuge</th><th>Durchgeführt von</th><th>Eingewiesen / Teilnehmer</th><th>Nachweis</th></tr>
+    {% for t in termine %}
+    {% set er = t.erkennung or {} %}
+    <tr>
+      <td><input type="checkbox" name="auswahl" value="{{ t.id }}" form="auswahl"></td>
+      <td><a href="/termin/{{ t.id }}">{{ t.datum|datum if t.datum else 'Datum fehlt' }}</a></td>
+      <td>{{ ARTEN[t.art] }}</td>
+      <td class="small">{{ t.thema }} {% for v in t.fahrzeuge %}<span class="tag">{{ fahrzeug_namen.get(v, '?') }}</span>{% endfor %}</td>
+      <td class="small">{{ t.unterweiser }}</td>
+      <td class="small">{% for i in t.teilnehmer if i in fahrer_map %}{% if loop.index <= 6 %}<a href="/fahrer/{{ i }}">{{ name(fahrer_map[i]) }}</a>{% if t.maengel.get(i) %} <span class="tag err">Mangel</span>{% endif %}{{ "; " if not loop.last and loop.index < 6 }}{% elif loop.index == 7 %} <span class="muted">+ {{ loop.length - 6 }} weitere</span>{% endif %}{% else %}<span class="muted">noch niemand</span>{% endfor %}</td>
+      <td class="small">{% if t.dateien %}📎 {{ t.dateien|length }}{% endif %}
+        {% if er.status in ('wartet', 'laeuft') %}<span class="tag warn">wird erkannt</span>
+        {% elif er.status == 'fertig' and not er.uebernommen %}<span class="tag warn">prüfen</span>
+        {% elif er.status == 'fehler' %}<span class="tag err">Erkennung fehlgeschlagen</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <div class="row small" style="margin-top:10px">Ausgewählte:
+    <label><input type="checkbox" name="sicher" value="1" form="auswahl"> wirklich löschen (mit Fotos)</label>
+    <button form="auswahl">Löschen</button></div>
+  {% else %}<p class="muted">Noch nichts erfasst.</p>{% endif %}
+</div>
+{% endblock %}

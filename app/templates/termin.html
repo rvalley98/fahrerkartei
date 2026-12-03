@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{{ ARTEN[t.art] }}{% if t.datum %} {{ t.datum|datum }}{% endif %} – Fahrerkartei{% endblock %}
+{% block main %}
+{% if er.status in ('wartet', 'laeuft') %}
+<script>/* reload while the names are read - but never over something the user is typing or ticking */
+let touched = false;
+document.addEventListener("input", () => { touched = true; });
+setInterval(() => { if (!touched) location.reload(); }, 5000);
+</script>{% endif %}
+<p class="small"><a href="/termine">← Kontrollen &amp; Unterweisungen</a></p>
+<h1>{{ ARTEN[t.art] }} {{ t.datum|datum if t.datum else '(Datum fehlt)' }}</h1>
+<div class="split">
+<div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Nachweis ({{ t.dateien|length }} Seite{{ 'n' if t.dateien|length != 1 }})</h2>
+      {% if t.dateien and erkennung_an and er.status not in ('wartet', 'laeuft') %}
+      <form method="post" action="/termin/{{ t.id }}/erkennen" style="margin:0"><button>{{ 'Neu erkennen' if er.status else 'Namen erkennen' }}</button></form>
+      {% endif %}
+    </div>
+    {% if er.status == 'wartet' %}<p class="warn small">Namenserkennung wartet … (startet, sobald die Erkennung bereit ist)</p>
+    {% elif er.status == 'laeuft' %}<p class="warn small">Namen werden gelesen: Seite {{ (er.fertig or 0) + 1 }} von {{ er.seiten }} … (kann je nach Rechner einige Minuten dauern)</p>
+    {% elif er.status == 'fehler' %}<p class="err small">Erkennung fehlgeschlagen: {{ er.fehler }} – Teilnehmer bitte von Hand anhaken.</p>{% endif %}
+    {% for d in t.dateien %}
+    <div style="margin-top:12px">
+      <a href="/nachweis/{{ d.datei }}" target="_blank"><img class="scan" src="/nachweis/{{ d.datei }}" alt="Seite {{ loop.index }}" loading="lazy"></a>
+      <div class="row small" style="margin-top:4px">
+        <span class="muted">{{ d.original }}{% if d.seite > 1 %}, S. {{ d.seite }}{% endif %}</span>
+        <form method="post" action="/termin/{{ t.id }}/datei/{{ d.datei }}/drehen" style="margin:0"><input type="hidden" name="grad" value="270"><button class="link">↺ links drehen</button></form>
+        <form method="post" action="/termin/{{ t.id }}/datei/{{ d.datei }}/drehen" style="margin:0"><input type="hidden" name="grad" value="90"><button class="link">↻ rechts drehen</button></form>
+        <form method="post" action="/termin/{{ t.id }}/datei/{{ d.datei }}/drehen" style="margin:0"><input type="hidden" name="grad" value="180"><button class="link">auf den Kopf</button></form>
+        <form method="post" action="/termin/{{ t.id }}/datei/{{ d.datei }}/loeschen" style="margin:0"><button class="link">entfernen</button></form>
+      </div>
+    </div>
+    {% else %}
+    <p class="muted small">Kein Foto/Scan. Optional hinzufügen:</p>
+    {% endfor %}
+    <form method="post" action="/termin/{{ t.id }}/dateien" enctype="multipart/form-data" class="row" style="margin-top:12px">
+      <input type="file" name="dateien" multiple required accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.tif,.tiff,.webp,image/*">
+      <button>Seiten hinzufügen</button>
+    </form>
+  </div>
+</div>
+
+<div>
+  {% if vorschlag or (er.status == 'fertig') %}
+  <div class="card">
+    <h2>Erkannt auf dem Protokoll</h2>
+    <p class="small">
+      {% if ergebnis.titel %}<b>{{ ergebnis.titel }}</b><br>{% endif %}
+      {% if ergebnis.datum %}Datum: <b>{{ ergebnis.datum }}</b> · {% endif %}{% if ergebnis.unterweiser %}von: <b>{{ ergebnis.unterweiser }}</b>{% endif %}
+    </p>
+    {% if ergebnis.fahrzeug or ergebnis.kennzeichen %}
+    <div class="row small" style="margin-bottom:8px">Fahrzeug: <b>{{ ergebnis.fahrzeug }}</b> {{ ergebnis.kennzeichen }}
+      {% if fz_vorschlag %}{% for v in fahrzeuge if v.id == fz_vorschlag %}<span class="tag ok">= {{ v.bezeichnung }}</span>{% endfor %}
+      {% else %}<form method="post" action="/termin/{{ t.id }}/fahrzeug-anlegen" style="margin:0"><button class="small">als Fahrzeug anlegen</button></form>{% endif %}
+    </div>
+    {% endif %}
+    {% if vorschlag %}
+    <table class="small">
+      <tr><th>Gelesen</th><th>Klassen</th><th>Weitere Angaben</th><th>Fahrer in der Kartei</th></tr>
+      {% for r in vorschlag %}
+      <tr>
+        <td>{{ r.name }}{% if r.vorname %}, {{ r.vorname }}{% endif %}</td>
+        <td>{{ r.klassen }}{% if r.gueltig_bis %} <span class="muted">bis {{ r.gueltig_bis }}</span>{% endif %}</td>
+        <td class="small">{% if r.geburtsdatum %}geb. {{ r.geburtsdatum }}<br>{% endif %}{% if r.registernummer %}Reg.-Nr. {{ r.registernummer }}<br>{% endif %}{% if r.sonderrechte %}§35/38: {{ r.sonderrechte }}<br>{% endif %}{% if r.funk %}Funk: {{ r.funk }}<br>{% endif %}{% if r.rsa %}RSA Silber: {{ r.rsa }}<br>{% endif %}{% if r.anhaenger %}Anhänger: {{ r.anhaenger }}<br>{% endif %}{% if r.unterschrieben == 'nein' %}<span class="warn">nicht unterschrieben</span>{% endif %}</td>
+        <td>
+          {% if r.fahrer_id %}
+            {% for f in fahrer if f.id == r.fahrer_id %}<a href="/fahrer/{{ f.id }}">{{ name(f) }}</a>{% endfor %}
+            {% if r.fehlende_klassen %}<br><label><input type="checkbox" name="klassen_{{ r.index }}" value="{{ r.fahrer_id }}" form="speichern" {{ 'checked' if pending }}> Klassen ergänzen: {{ r.fehlende_klassen|join(', ') }}</label>{% endif %}
+            {% if r.sonderrechte_datum and not r.sonderrechte_schon and t.art != 'blaulicht' %}<br><label><input type="checkbox" name="sonderrechte_{{ r.index }}" value="{{ r.fahrer_id }}" form="speichern" {{ 'checked' if pending }}> Schulung §35/38 vom {{ r.sonderrechte_datum|datum }} als Blaulichtunterweisung übernehmen</label>{% endif %}
+          {% else %}
+            <span class="warn">nicht gefunden</span>
+            <form method="post" action="/termin/{{ t.id }}/neuer-fahrer" style="margin:2px 0 0"><input type="hidden" name="index" value="{{ r.index }}"><button class="small">als neuen Fahrer anlegen</button></form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p class="small muted">Vorschläge sind unten vorausgewählt (hinterlegt). Bitte mit dem Foto vergleichen – erst „Speichern“ übernimmt sie. Nicht gefundene Namen: als neuen Fahrer anlegen oder unten den richtigen Fahrer anhaken.</p>
+    {% else %}<p class="small muted">Keine Namen erkannt – bitte von Hand anhaken.</p>{% endif %}
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h2>Eingewiesen ({{ eingewiesen|length }})</h2>
+    {% if eingewiesen %}
+    <table class="small">
+      {% for f in eingewiesen %}
+      <tr><td><a href="/fahrer/{{ f.id }}">{{ name(f) }}</a></td><td class="muted">{{ klassen_label(f) }}</td>
+        <td>{% if t.maengel.get(f.id) %}<span class="tag err">Mangel: {{ t.maengel[f.id] }}</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="small muted" style="margin:0">Noch niemand gespeichert – unten anhaken und „Speichern“.</p>{% endif %}
+  </div>
+
+  <form method="post" action="/termin/{{ t.id }}" id="speichern" class="card">
+    <h2>Angaben</h2>
+    <div class="grid">
+      <label class="f">Art<select name="art">{% for key, title in ARTEN.items() %}<option value="{{ key }}" {{ 'selected' if key == art_vorschlag }}>{{ title }}</option>{% endfor %}</select></label>
+      {% set vdatum = t.datum or datum_vorschlag %}
+      <label class="f">Datum{% if vdatum != t.datum %} <span class="warn">(Vorschlag)</span>{% endif %}<input type="date" name="datum" value="{{ vdatum }}" required></label>
+      <label class="f">Durchgeführt von<input type="text" name="unterweiser" value="{{ t.unterweiser or (ergebnis.unterweiser if pending else '') }}"></label>
+      <label class="f">Thema<input type="text" name="thema" value="{{ t.thema or (ergebnis.thema if pending else '') }}"></label>
+    </div>
+    {% if art_vorschlag == 'fahrzeug' %}
+    <div class="small" style="margin-bottom:10px">Eingewiesen auf:
+      {% for v in fahrzeuge if v.aktiv or v.id in t.fahrzeuge %}<label style="margin-right:12px"><input type="checkbox" name="fahrzeuge" value="{{ v.id }}" {{ 'checked' if v.id in t.fahrzeuge or (pending and not t.fahrzeuge and v.id == fz_vorschlag) }}> {{ v.bezeichnung }}</label>
+      {% else %}<span class="muted">keine Fahrzeuge angelegt (<a href="/fahrzeuge">Fahrzeuge</a>)</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="row" style="justify-content:space-between">
+      <h3>Teilnehmer ({{ fahrer|length }} Fahrer)</h3>
+      <span class="small"><button type="button" class="link" onclick="document.querySelectorAll('.checks input[type=checkbox]').forEach(c => c.checked = true)">alle</button> ·
+        <button type="button" class="link" onclick="document.querySelectorAll('.checks input[type=checkbox]').forEach(c => c.checked = false)">keine</button></span>
+    </div>
+    <div class="checks" style="max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px">
+      {% for f in fahrer %}
+      {% set sel = f.id in t.teilnehmer or f.id in vorschlag_ids %}
+      <label class="{{ 'vorschlag' if f.id in vorschlag_ids and f.id not in t.teilnehmer }}">
+        <span class="row" style="gap:6px;flex-wrap:nowrap">
+          <input type="checkbox" name="teilnehmer" value="{{ f.id }}" {{ 'checked' if sel }}>
+          <span style="flex:1">{{ name(f) }} <span class="muted small">{{ klassen_label(f) }}</span>{% if not f.aktiv %} <span class="tag">ausgeschieden</span>{% endif %}</span>
+          {% if t.art == 'fs' %}<input type="text" name="mangel_{{ f.id }}" value="{{ t.maengel.get(f.id, '') }}" placeholder="Mangel?" style="width:170px;font-size:13px;padding:2px 6px">{% endif %}
+        </span>
+      </label>
+      {% else %}
+      <p class="muted small">Noch keine Fahrer. <a href="/fahrer/neu">Fahrer anlegen</a>{% if vorschlag %} oder oben aus dem Protokoll übernehmen{% endif %}.</p>
+      {% endfor %}
+    </div>
+    {% if t.art == 'fs' %}<p class="small muted">Mangel nur ausfüllen, wenn bei der Kontrolle etwas nicht stimmte (z. B. Klasse abgelaufen) – der Fahrer erscheint dann rot in der Übersicht.</p>{% endif %}
+    <p style="margin-bottom:0"><button class="primary">Speichern</button>
+      {% if queue %}<button class="primary" name="weiter" value="1">Speichern &amp; nächstes ({{ queue|length }} offen)</button>{% endif %}
+      <span class="small muted">Gezählt wird ab dem Datum des Protokolls.</span></p>
+  </form>
+
+  <details class="card small"><summary>Termin löschen</summary>
+    <form method="post" action="/termin/{{ t.id }}/loeschen" class="row" style="margin-top:8px">
+      <label><input type="checkbox" name="sicher" value="1"> wirklich löschen (mit Fotos)</label><button>Löschen</button></form>
+  </details>
+</div>
+</div>
+{% endblock %}

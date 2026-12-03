@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="row" style="justify-content:space-between;margin-bottom:12px">
+  <h1 style="margin:0">Fahrer</h1>
+  <div class="row">
+    <a class="btn primary" href="/fahrer/neu">Neuer Fahrer</a>
+    <a class="btn" href="/export.xlsx">Excel</a>
+    <a class="btn" href="/druck" target="_blank">Drucken</a>
+  </div>
+</div>
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div class="tabs">
+      {% for key, title in [('aktiv', 'Aktive'), ('inaktiv', 'Ausgeschiedene'), ('alle', 'Alle')] %}
+      <a class="{{ 'on' if zeige == key }}" href="/fahrer?zeige={{ key }}">{{ title }}</a>
+      {% endfor %}
+    </div>
+    <form method="get" class="row" style="margin:0 0 12px"><input type="hidden" name="zeige" value="{{ zeige }}">
+      <input type="search" name="q" value="{{ q }}" placeholder="Name suchen" style="width:200px"></form>
+  </div>
+  {% if rows %}
+  <form method="post" action="/fahrerliste/loeschen" id="auswahl"></form>
+  <div style="overflow-x:auto">
+  <table>
+    <tr><th><input type="checkbox" title="alle auswählen" onclick="document.querySelectorAll('input[name=auswahl]').forEach(c => c.checked = this.checked)"></th><th>Name</th><th>Klassen</th><th>Führerscheinkontrolle</th><th>Blaulicht</th><th>Schlüssel</th><th>Fahrzeuge</th><th>Fahrereinweisung</th></tr>
+    {% for r in rows %}
+    <tr class="{{ '' if r.f.aktiv else 'inaktiv' }}">
+      <td><input type="checkbox" name="auswahl" value="{{ r.f.id }}" form="auswahl"></td>
+      <td><a href="/fahrer/{{ r.f.id }}"><b>{{ name(r.f) }}</b></a>{% if not r.f.aktiv %} <span class="tag">ausgeschieden</span>{% endif %}</td>
+      <td>{{ klassen_label(r.f) or '–' }}{% if r.klassen_status != 'ok' %} <span class="tag {{ r.klassen_status }}">{{ STATUS_LABEL[r.klassen_status] }}</span>{% endif %}</td>
+      <td>{% if r.fs %}{{ r.fs.letzte|datum }} <span class="tag {{ r.fs.status }}">{{ STATUS_LABEL[r.fs.status] }}</span>{% else %}–{% endif %}</td>
+      <td>{% if not r.f.blaulicht %}<span class="muted small">keine Sonderrechte</span>{% elif r.blaulicht %}{{ r.blaulicht.letzte|datum }} <span class="tag {{ r.blaulicht.status }}">{{ STATUS_LABEL[r.blaulicht.status] }}</span>{% else %}–{% endif %}</td>
+      <td>{% if r.schluessel %}✔ <span class="small muted">{% for s in r.schluessel %}{{ s.bezeichnung or 'Schlüssel' }}{% if s.nummer %} {{ s.nummer }}{% endif %}{{ ", " if not loop.last }}{% endfor %}</span>{% else %}<span class="muted">–</span>{% endif %}</td>
+      <td class="small">{% for v in r.fahrzeuge %}{{ v.fahrzeug.bezeichnung }}{{ ", " if not loop.last }}{% else %}<span class="muted">–</span>{% endfor %}</td>
+      <td>{% if r.einweisung %}<a href="/termin/{{ r.einweisung.id }}">{{ r.einweisung.datum|datum }}</a>{% else %}<span class="muted">–</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  <div class="row small" style="margin-top:10px">Ausgewählte:
+    <label><input type="checkbox" name="sicher" value="1" form="auswahl"> wirklich löschen</label>
+    <button form="auswahl">Löschen</button>
+    <span class="muted">Ausgeschiedene besser auf „nicht aktiv“ setzen – dann bleibt der Nachweis.</span></div>
+  {% else %}
+  <p class="muted">Keine Fahrer{% if q %} mit „{{ q }}“{% endif %}.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Hilfe</h1>
+<div class="card" style="max-width:900px">
+<h2>So geht's – Schritt für Schritt</h2>
+<ol>
+  <li><b>Fahrzeuge anlegen</b> (optional) unter <a href="/fahrzeuge">Fahrzeuge</a>, jeweils mit der Klasse, die man dafür braucht.</li>
+  <li><b>Fahrer erfassen.</b> Entweder einzeln unter <a href="/fahrer/neu">Fahrer → Neuer Fahrer</a> – mit Führerscheinklassen, bei C1/C/CE/D
+    mit Ablaufdatum, Sonderrechten (Blaulicht) ja/nein und Schlüsseln. Oder schneller: ein vorhandenes Einweisungsprotokoll einlesen (Schritt 3) und die Fahrer
+    direkt aus der erkannten Liste anlegen – die Klassen werden dabei übernommen.</li>
+  <li><b>Protokoll einlesen.</b> Unter <a href="/termine">Kontrollen &amp; Unterweisungen</a> die Art wählen (Fahrereinweisung, Blaulichtunterweisung,
+    Führerscheinkontrolle, Fahrzeugeinweisung, sonstige Belehrung), Fotos oder Scans hochladen (iPhone-Fotos/HEIC gehen direkt, PDF mit mehreren Seiten auch) und „Anlegen“.
+    Die Namenserkennung liest Namen, Klassen und Datum und schlägt die passenden Fahrer vor. <b>Vorschläge zählen erst nach „Speichern“.</b>
+    Quer fotografierte Seiten richtet die Erkennung selbst auf; sonst lässt sich jede Seite von Hand drehen.<br>
+    <b>Einweisungsbögen je Person</b> (z. B. Fahrereinweisung GW-W): alle Fotos auf einmal auswählen und „Jedes Foto ist ein eigenes Protokoll“ anhaken.
+    Die App legt pro Foto einen Termin an und liest sie nacheinander. Danach auf der Übersicht „Prüfung starten“ und mit „Speichern &amp; nächstes“ durchgehen.
+    Fahrzeug und Kennzeichen werden vom Bogen erkannt („als Fahrzeug anlegen“); das Datum der „letzten Schulung §35 + §38“ lässt sich als Blaulichtunterweisung übernehmen.<br>
+    <b>Teilnehmerlisten</b> (z. B. Fahrerschulung §§35/38 StVO) als ein Protokoll einlesen – das Geburtsdatum auf der Liste hilft, die Namen sicher zuzuordnen.</li>
+  <li><b>Führerscheinkontrolle</b> ({{ e.fs_monate }}-monatlich): Bei einem Kontrolltermin auf der Übersicht „Führerscheinkontrolle erfassen“, Datum eintragen und alle
+    kontrollierten Fahrer anhaken. Einzelne Kontrolle: auf der Seite des Fahrers „Erledigt eintragen“. Stimmte etwas nicht, den Mangel eintragen – der Fahrer steht dann rot in der Übersicht.</li>
+  <li><b>Blaulichtunterweisung</b> (alle {{ e.blaulicht_monate }} Monate) genauso – sie wird getrennt von der Führerscheinkontrolle geführt. Fahrer ohne Sonderrechte
+    (Häkchen „fährt mit Sonderrechten“ aus) brauchen keine.</li>
+  <li><b>Übersicht</b>: zeigt, was überfällig oder bald fällig ist – getrennt nach Führerschein, Blaulicht und Klassen-Ablauf filterbar.
+    Für die Ablage: <a href="/export.xlsx">Excel-Liste</a> oder <a href="/druck" target="_blank">Druckansicht</a>.</li>
+</ol>
+</div>
+<div class="card" style="max-width:900px">
+<h2>Häufige Fragen</h2>
+<h3>Ab wann zählt eine Kontrolle?</h3>
+<p>Ab dem Datum des Protokolls – nicht ab dem Tag des Hochladens. Alte Protokolle lassen sich also nachträglich erfassen. Ein Termin ohne Datum zählt nicht.</p>
+<h3>„Abstand“ oder „Kalender“?</h3>
+<p>In den <a href="/einstellungen">Einstellungen</a>: „Abstand“ = genau {{ e.fs_monate }} Monate nach der letzten Kontrolle fällig. „Kalender“ = einmal je Halbjahr bzw. Jahr,
+  egal an welchem Tag. Voreingestellt ist „Abstand“.</p>
+<h3>Was heißt „Klassen ergänzen“?</h3>
+<p>Steht auf dem Protokoll eine Klasse, die beim Fahrer noch fehlt, schlägt die App vor, sie zu ergänzen. Ablaufdaten befristeter Klassen bitte am Führerschein prüfen und auf der Fahrerseite eintragen.</p>
+<h3>Wann darf jemand ein Fahrzeug fahren?</h3>
+<p>Unter „Fahrzeuge“ steht ✔, wenn eine Fahrzeugeinweisung erfasst ist und die Klasse passt (nicht abgelaufen). Höhere Klassen schließen niedrigere ein (CE → C → C1, BE → B …).</p>
+<h3>Jemand ist ausgeschieden.</h3>
+<p>Auf der Fahrerseite „aktiv“ abhaken. Die Daten bleiben als Nachweis erhalten, es gibt keine Erinnerungen mehr. Ausgegebene Schlüssel bekommen ein Rückgabedatum.</p>
+<h3>Die Namenserkennung ist langsam oder liest falsch.</h3>
+<p>Handschrift ist schwierig – deshalb sind es nur Vorschläge. Ohne starke Grafikeinheit kann eine Seite einige Minuten dauern. Teilnehmer lassen sich jederzeit von Hand anhaken.</p>
+<h3>Wo liegen die Daten?</h3>
+<p>Nur auf diesem Rechner, im Datenordner (siehe <a href="/einstellungen">Einstellungen</a>). Die Namenserkennung läuft lokal; keine Daten verlassen den Rechner.</p>
+</div>
+{% endblock %}

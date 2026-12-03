@@ -1,0 +1,45 @@
+Fahrerkartei – Installation unter Windows
+===========================================
+
+Die Fahrerkartei führt die Fahrer einer Gliederung: Führerscheinklassen, halbjährliche
+Führerscheinkontrolle, jährliche Blaulichtunterweisung, Fahrer- und Fahrzeugeinweisungen,
+Schlüssel. Protokolle werden als Foto oder Scan abgelegt, die Namen auf Wunsch automatisch
+erkannt. Alles läuft auf diesem Rechner – nichts wird ins Internet hochgeladen.
+
+Voraussetzung: Windows 10 oder 11, 64 Bit.
+
+
+Installieren
+------------
+1. „Fahrerkartei-Setup-<Version>.exe“ starten – keine Administratorrechte nötig.
+2. Erscheint „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“ →
+   „Trotzdem ausführen“. Nur einmal nötig (die App ist nicht bei Microsoft signiert).
+3. Die App öffnet sich im Browser (http://127.0.0.1:8766 – nur auf diesem Rechner
+   erreichbar). Im Infobereich der Taskleiste erscheint ein Symbol: Öffnen, Datenordner
+   zeigen, Datenordner ändern, Protokoll anzeigen, Beenden. Die Dotationslisten können
+   gleichzeitig laufen.
+
+
+Namenserkennung einrichten (einmalig, optional)
+-----------------------------------------------
+Die Erkennung ist in der App enthalten. Nur das Erkennungsmodell (ca. 6 GB) muss einmal
+geladen werden: oben in der App auf „Modell jetzt laden“ klicken. Ist es schon für die
+Dotationslisten geladen, wird es mitbenutzt. Empfohlen: mindestens 16 GB Arbeitsspeicher,
+mit Nvidia-Grafikkarte schnell, sonst mehrere Minuten pro Seite. Ohne Modell funktioniert alles; die Teilnehmer werden dann von Hand
+angehakt.
+
+
+Daten
+-----
+Alles liegt in  Dokumente\Fahrerkartei (liegt „Dokumente“ in OneDrive: C:\Benutzer\<Name>\Fahrerkartei)
+  (kartei.json und die Fotos in „nachweise“).
+Darin stehen personenbezogene Daten – den Rechner mit einem Kennwort schützen und den Ordner
+regelmäßig sichern (Dateiversionsverlauf oder NAS). Beim Löschen der App bleibt er erhalten.
+
+
+Probleme
+--------
+- Seite öffnet sich nicht: Taskleisten-Symbol → „Öffnen“; fehlt das Symbol, App neu starten.
+- Fehler: Taskleisten-Symbol → „Protokoll anzeigen“.
+
+Unterstützen: https://buymeacoffee.com/rvalley98

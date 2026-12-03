@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{{ name(f) if not neu else 'Neuer Fahrer' }} – Fahrerkartei{% endblock %}
+{% block main %}
+<p class="small"><a href="/fahrer">← Fahrerliste</a></p>
+<h1>{{ 'Neuer Fahrer' if neu else name(f) }}{% if not f.aktiv %} <span class="tag">ausgeschieden {{ f.ausgeschieden|datum }}</span>{% endif %}</h1>
+{% if error %}<div class="card err">{{ error }}</div>{% endif %}
+<div class="split">
+<form method="post" action="{{ '/fahrer/neu' if neu else '/fahrer/' ~ f.id }}" class="card">
+  <h2>Stammdaten</h2>
+  <div class="grid">
+    <label class="f">Name<input type="text" name="name" value="{{ f.name }}" required autofocus></label>
+    <label class="f">Vorname<input type="text" name="vorname" value="{{ f.vorname }}"></label>
+    <label class="f">Geburtsdatum<input type="date" name="geburtsdatum" value="{{ f.geburtsdatum }}"></label>
+    <label class="f">Telefon<input type="text" name="telefon" value="{{ f.telefon }}"></label>
+    <label class="f">Führerscheinnummer (optional)<input type="text" name="fuehrerschein_nr" value="{{ f.fuehrerschein_nr }}"></label>
+    <label class="f">DLRG-Registernummer<input type="text" name="registernummer" value="{{ f.registernummer }}"></label>
+    <label class="f">Tetra-BOS-Funkzeugnis (Datum)<input type="text" name="funk" value="{{ f.funk }}" placeholder="z. B. 03.2018"></label>
+    <label class="f">Rettungsschwimmabzeichen Silber (Datum)<input type="text" name="rsa" value="{{ f.rsa }}"></label>
+  </div>
+  <label class="row small" style="margin:4px 0"><input type="checkbox" name="blaulicht" value="1" {{ 'checked' if f.blaulicht }}>
+    fährt mit Sonderrechten (Blaulicht) – jährliche Blaulichtunterweisung nötig</label>
+  <label class="row small" style="margin:4px 0"><input type="checkbox" name="aktiv" value="1" {{ 'checked' if f.aktiv }}>
+    aktiv (nicht angehakt = ausgeschieden: Daten bleiben, keine Erinnerungen mehr)</label>
+  {% if not f.aktiv %}<label class="f" style="max-width:220px">Ausgeschieden am<input type="date" name="ausgeschieden" value="{{ f.ausgeschieden }}"></label>{% endif %}
+
+  <h3>Führerscheinklassen</h3>
+  <p class="small muted" style="margin-top:0">Bei befristeten Klassen (C1, C, CE, D …) das Ablaufdatum aus dem Führerschein eintragen.</p>
+  {% set held = {} %}{% for e in f.klassen %}{% set _ = held.update({e.klasse: e}) %}{% endfor %}
+  <div class="klassen">
+    {% for k in KLASSEN %}
+    <label class="small"><input type="checkbox" name="k_{{ loop.index0 }}" value="1" {{ 'checked' if k in held }}> <b>{{ k }}</b>
+      {% if k in BEFRISTET %}<br><span class="muted">bis</span> <input type="date" name="kb_{{ loop.index0 }}" value="{{ held[k].gueltig_bis if k in held else '' }}">{% endif %}</label>
+    {% endfor %}
+  </div>
+
+  <h3>Schlüssel</h3>
+  {% set keys = f.schluessel + [{}] %}
+  <input type="hidden" name="s_count" value="{{ keys|length }}">
+  <table class="small">
+    <tr><th>Schlüssel</th><th>Nummer</th><th>Ausgegeben</th><th>Zurück am</th><th>Bemerkung</th></tr>
+    {% for s in keys %}
+    <tr>
+      <td><input type="text" name="s_bez_{{ loop.index0 }}" value="{{ s.bezeichnung }}" placeholder="{{ 'z. B. Halle, Fahrzeug' if not s }}"></td>
+      <td><input type="text" name="s_nr_{{ loop.index0 }}" value="{{ s.nummer }}" style="width:80px"></td>
+      <td><input type="date" name="s_aus_{{ loop.index0 }}" value="{{ s.ausgabe }}"></td>
+      <td><input type="date" name="s_rueck_{{ loop.index0 }}" value="{{ s.rueckgabe }}"></td>
+      <td><input type="text" name="s_bem_{{ loop.index0 }}" value="{{ s.bemerkung }}"></td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="small muted">Ein Schlüssel ohne Rückgabedatum gilt als ausgegeben („hat Schlüssel“). Die leere Zeile fügt einen weiteren hinzu. Quittung als Foto unten unter „Dokumente“.</p>
+
+  <label class="f">Bemerkung<textarea name="bemerkung">{{ f.bemerkung }}</textarea></label>
+  <button class="primary">{{ 'Anlegen' if neu else 'Speichern' }}</button>
+</form>
+
+{% if not neu %}
+<div>
+  <div class="card">
+    <h2>Status</h2>
+    <table>
+      {% for it in its %}
+      <tr><td>{{ it.was }}</td><td>{{ it.letzte|datum if it.typ != 'klasse' else '' }}</td>
+        <td>{% if it.faellig %}fällig {{ it.faellig|datum }}{% endif %}</td>
+        <td><span class="tag {{ it.status }}">{{ STATUS_LABEL[it.status] }}</span> <span class="small">{{ it.hinweis }}</span></td></tr>
+      {% else %}
+      <tr><td class="muted">Ausgeschieden – keine Fälligkeiten.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  {% if f.aktiv %}
+  <div class="card">
+    <h2>Erledigt eintragen</h2>
+    {% for art, title in [('fs', 'Führerschein kontrolliert'), ('blaulicht', 'Blaulichtunterweisung')] %}
+    {% if art == 'fs' or f.blaulicht %}
+    <details {{ 'open' if loop.first }}><summary><b>{{ title }}</b></summary>
+    <form method="post" action="/fahrer/{{ f.id }}/erledigt" enctype="multipart/form-data" style="margin:8px 0 14px">
+      <input type="hidden" name="art" value="{{ art }}">
+      <div class="grid">
+        <label class="f">Datum<input type="date" name="datum" value="{{ heute.isoformat() }}" required></label>
+        <label class="f">{{ 'Kontrolliert von' if art == 'fs' else 'Unterwiesen von' }}<input type="text" name="durch"></label>
+      </div>
+      {% if art == 'fs' %}<label class="f">Mangel (leer lassen, wenn alles in Ordnung)<input type="text" name="mangel" placeholder="z. B. Klasse C abgelaufen"></label>{% endif %}
+      <label class="f">Nachweis (Foto/Scan, optional)<input type="file" name="dateien" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.tif,.tiff,image/*"></label>
+      <button class="primary">Eintragen</button>
+    </form>
+    </details>
+    {% endif %}
+    {% endfor %}
+    <p class="small muted" style="margin:0">Mehrere Fahrer auf einmal (Kontrolltermin, Unterweisung mit Liste): unter <a href="/termine">Kontrollen &amp; Unterweisungen</a>.</p>
+  </div>
+  {% endif %}
+
+  {% if fahrzeuge %}
+  <div class="card">
+    <h2>Fahrzeuge</h2>
+    <table class="small">
+      {% for v in fahrzeuge %}
+      <tr><td>{{ v.fahrzeug.bezeichnung }}{% if v.fahrzeug.klasse %} <span class="muted">(Kl. {{ v.fahrzeug.klasse }})</span>{% endif %}</td>
+        <td>{% if v.eingewiesen %}eingewiesen {{ v.eingewiesen|datum }}{% else %}<span class="muted">nicht eingewiesen</span>{% endif %}</td>
+        <td>{% if v.frei %}<span class="tag ok">darf fahren</span>{% elif not v.klasse_ok %}<span class="tag err">Klasse fehlt</span>{% else %}<span class="tag">–</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <h2>Verlauf</h2>
+    {% if termine %}
+    <table class="small">
+      {% for t in termine %}
+      <tr><td><a href="/termin/{{ t.id }}">{{ t.datum|datum }}</a></td><td>{{ ARTEN[t.art] }}{% if t.thema %} – {{ t.thema }}{% endif %}
+        {% for v in t.fahrzeuge %}<span class="tag">{{ fahrzeug_namen.get(v, '?') }}</span>{% endfor %}</td>
+        <td>{% if t.maengel.get(f.id) %}<span class="tag err">Mangel: {{ t.maengel[f.id] }}</span>{% endif %}{% if t.dateien %}<span class="muted">📎 {{ t.dateien|length }}</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted small">Noch nichts erfasst.</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Dokumente</h2>
+    {% for d in f.dokumente %}
+    <div class="row small" style="margin-bottom:4px"><a href="/nachweis/{{ d.datei }}" target="_blank">{{ d.bezeichnung }}</a>
+      <span class="muted">{{ d.datum|datum }} · {{ d.original }}</span>
+      <form method="post" action="/fahrer/{{ f.id }}/dokument/{{ d.datei }}/loeschen" style="margin:0"><button class="link">entfernen</button></form></div>
+    {% endfor %}
+    <form method="post" action="/fahrer/{{ f.id }}/dokument" enctype="multipart/form-data" class="row" style="margin-top:8px">
+      <input type="text" name="bezeichnung" placeholder="z. B. Schlüsselquittung" style="width:200px">
+      <input type="file" name="dateien" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,image/*" required>
+      <button>Hochladen</button>
+    </form>
+    <p class="small muted" style="margin-bottom:0">Keine Kopie des Führerscheins ablegen – für die Kontrolle reicht das Datum (Datensparsamkeit).</p>
+  </div>
+
+  <details class="card small"><summary>Fahrer löschen</summary>
+    <p>Ausgeschiedene Fahrer besser auf „nicht aktiv“ setzen – dann bleibt der Nachweis erhalten. Löschen entfernt den Fahrer auch aus allen Teilnehmerlisten.</p>
+    <form method="post" action="/fahrer/{{ f.id }}/loeschen" class="row">
+      <label><input type="checkbox" name="sicher" value="1"> wirklich löschen</label><button>Löschen</button></form>
+  </details>
+</div>
+{% endif %}
+</div>
+{% endblock %}

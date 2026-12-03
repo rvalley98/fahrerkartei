@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Fahrerkartei {{ heute|datum }}</title>
+<style>
+body { font:11px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; color:#000; margin:16px; }
+h1 { font-size:16px; margin:0 0 2px; } h2 { font-size:13px; margin:18px 0 6px; }
+table { border-collapse:collapse; width:100%; }
+th, td { border:1px solid #999; padding:3px 5px; text-align:left; vertical-align:top; }
+th { background:#eee; }
+.ueberfaellig, .mangel { font-weight:700; color:#b00; } .bald, .fehlt { color:#a85a00; }
+.noprint { margin-bottom:12px; }
+@media print { .noprint { display:none; } @page { size:A4 landscape; margin:12mm; } }
+</style>
+</head>
+<body>
+<div class="noprint"><button onclick="window.print()">Drucken</button> <a href="/">zurück</a></div>
+<h1>Fahrerkartei{% if e.organisation %} – {{ e.organisation }}{% endif %}</h1>
+<div>Stand {{ heute|datum }} · Führerscheinkontrolle alle {{ e.fs_monate }} Monate, Blaulichtunterweisung alle {{ e.blaulicht_monate }} Monate ({{ 'je Kalenderzeitraum' if e.modus == 'kalender' else 'Abstand zur letzten' }})</div>
+
+<h2>Aktive Fahrer</h2>
+<table>
+  <tr><th>Name</th><th>Klassen</th><th>FS-Kontrolle</th><th>fällig</th><th>Blaulicht</th><th>fällig</th><th>Schlüssel</th><th>Fahrzeuge</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ name(r.f) }}</td>
+    <td>{{ klassen_label(r.f) }}</td>
+    <td>{{ r.fs.letzte|datum if r.fs else '–' }}</td>
+    <td class="{{ r.fs.status if r.fs }}">{{ r.fs.faellig|datum if r.fs and r.fs.faellig else (STATUS_LABEL[r.fs.status] if r.fs else '') }}</td>
+    <td>{% if r.f.blaulicht %}{{ r.blaulicht.letzte|datum if r.blaulicht else '–' }}{% else %}keine Sonderrechte{% endif %}</td>
+    <td class="{{ r.blaulicht.status if r.blaulicht }}">{% if r.blaulicht %}{{ r.blaulicht.faellig|datum if r.blaulicht.faellig else STATUS_LABEL[r.blaulicht.status] }}{% endif %}</td>
+    <td>{% for s in r.schluessel %}{{ s.bezeichnung or 'ja' }}{% if s.nummer %} {{ s.nummer }}{% endif %}{{ ", " if not loop.last }}{% else %}–{% endfor %}</td>
+    <td>{% for v in r.fahrzeuge %}{{ v.fahrzeug.bezeichnung }}{{ ", " if not loop.last }}{% endfor %}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% set offen = items|rejectattr('status', 'equalto', 'ok')|list %}
+{% if offen %}
+<h2>Offen</h2>
+<table>
+  <tr><th>Fahrer</th><th>Was</th><th>Zuletzt</th><th>Fällig am</th><th>Status</th><th>Hinweis</th></tr>
+  {% for it in offen %}
+  <tr><td>{{ name(fahrer[it.fahrer_id]) }}</td><td>{{ it.was }}</td><td>{{ it.letzte|datum }}</td><td>{{ it.faellig|datum }}</td>
+    <td class="{{ it.status }}">{{ STATUS_LABEL[it.status] }}</td><td>{{ it.hinweis }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+</body>
+</html>

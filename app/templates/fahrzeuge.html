@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Fahrzeuge</h1>
+<form method="post" action="/fahrzeuge" class="card">
+  <table>
+    <tr><th>Bezeichnung</th><th>Kennzeichen</th><th>Benötigte Klasse</th><th>Aktiv</th><th>Löschen</th></tr>
+    {% for v in fahrzeuge %}
+    <tr class="{{ '' if v.aktiv else 'inaktiv' }}">
+      <td><input type="text" name="bez_{{ v.id }}" value="{{ v.bezeichnung }}"></td>
+      <td><input type="text" name="kz_{{ v.id }}" value="{{ v.kennzeichen }}"></td>
+      <td><select name="kl_{{ v.id }}"><option value="">–</option>{% for k in KLASSEN %}<option {{ 'selected' if k == v.klasse }}>{{ k }}</option>{% endfor %}</select></td>
+      <td><input type="checkbox" name="aktiv_{{ v.id }}" value="1" {{ 'checked' if v.aktiv }}></td>
+      <td><input type="checkbox" name="loeschen_{{ v.id }}" value="1" title="beim Speichern löschen"></td>
+    </tr>
+    {% endfor %}
+    <tr>
+      <td><input type="text" name="bez_neu" placeholder="Neues Fahrzeug, z. B. MTW"></td>
+      <td><input type="text" name="kz_neu" placeholder="Kennzeichen"></td>
+      <td><select name="kl_neu"><option value="">–</option>{% for k in KLASSEN %}<option>{{ k }}</option>{% endfor %}</select></td>
+      <td></td><td></td>
+    </tr>
+  </table>
+  <p class="small muted">Für ein Gespann die Klasse der Kombination wählen (z. B. BE für MTW mit Bootsanhänger). Ein Fahrzeug, das nicht mehr da ist, auf „nicht aktiv“ setzen (die Einweisungen bleiben als Nachweis); „Löschen“ entfernt es ganz.</p>
+  <button class="primary">Speichern</button>
+</form>
+
+{% if aktive and matrix %}
+<div class="card">
+  <h2>Wer darf was fahren?</h2>
+  <p class="small muted">✔ = Fahrzeugeinweisung erfasst und passende Klasse · ○ = eingewiesen, aber Klasse fehlt oder abgelaufen · leer = nicht eingewiesen.
+    Einweisungen unter <a href="/termine?neu=fahrzeug">Kontrollen &amp; Unterweisungen → Fahrzeugeinweisung</a> erfassen.</p>
+  <div style="overflow-x:auto">
+  <table>
+    <tr><th>Fahrer</th>{% for v in aktive %}<th>{{ v.bezeichnung }}{% if v.klasse %}<br><span style="text-transform:none">Kl. {{ v.klasse }}</span>{% endif %}</th>{% endfor %}</tr>
+    {% for f, vs in matrix %}
+    <tr><td><a href="/fahrer/{{ f.id }}">{{ name(f) }}</a> <span class="small muted">{{ klassen_label(f) }}</span></td>
+      {% for v in vs %}<td title="{{ ('eingewiesen ' ~ (v.eingewiesen|datum)) if v.eingewiesen else 'nicht eingewiesen' }}{{ '' if v.klasse_ok else ' · Klasse fehlt' }}">
+        {% if v.frei %}<span class="ok">✔</span>{% elif v.eingewiesen %}<span class="err">○</span>{% endif %}</td>{% endfor %}</tr>
+    {% endfor %}
+  </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

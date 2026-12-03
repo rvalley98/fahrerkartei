@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="row" style="justify-content:space-between;margin-bottom:12px">
+  <h1 style="margin:0">Was steht an?</h1>
+  <div class="row noprint">
+    <form method="post" action="/termine/neu" style="margin:0"><input type="hidden" name="art" value="fs"><button class="primary">Führerscheinkontrolle erfassen</button></form>
+    <form method="post" action="/termine/neu" style="margin:0"><input type="hidden" name="art" value="blaulicht"><button class="primary">Blaulichtunterweisung erfassen</button></form>
+    <a class="btn" href="/termine?neu=fahrer">Protokoll einlesen</a>
+  </div>
+</div>
+
+{% if unchecked %}
+<div class="card small row" style="justify-content:space-between"><span><b>{{ unchecked|length }} erkannte Protokoll{{ 'e warten' if unchecked|length != 1 else ' wartet' }} auf Prüfung</b>
+  – Teilnehmer bestätigen und speichern, erst dann zählen sie.</span>
+  <a class="btn primary" href="/termin/{{ unchecked[0].id }}">Prüfung starten</a></div>
+{% endif %}
+
+<div class="grid" style="margin-bottom:16px">
+  {% for key, title in [('fs', 'Führerscheinkontrolle'), ('blaulicht', 'Blaulichtunterweisung'), ('klasse', 'Ablauf Klassen C/CE …')] %}
+  {% set c = counts[key] %}
+  <a class="kpi card {{ 'on' if typ == key }}" href="/?typ={{ key }}&zeige={{ zeige }}" style="margin:0">
+    <span class="small muted">{{ title }}</span>
+    <b class="{{ 'err' if c.ueberfaellig + c.mangel else ('warn' if c.bald + c.fehlt else 'ok') }}">{{ c.ueberfaellig + c.mangel }}</b>
+    <span class="small">überfällig{% if c.mangel %} (davon {{ c.mangel }} Mangel){% endif %} · {{ c.bald }} bald fällig{% if c.fehlt %} · {{ c.fehlt }} Angabe fehlt{% endif %}</span>
+  </a>
+  {% endfor %}
+  <a class="kpi card" href="/fahrer" style="margin:0"><span class="small muted">Aktive Fahrer</span><b>{{ aktiv }}</b><span class="small">zur Fahrerliste</span></a>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div class="tabs">
+      {% for key, title in [('alle', 'Alles'), ('fs', 'Führerschein'), ('blaulicht', 'Blaulicht'), ('klasse', 'Klassen-Ablauf')] %}
+      <a class="{{ 'on' if typ == key }}" href="/?typ={{ key }}&zeige={{ zeige }}">{{ title }}</a>
+      {% endfor %}
+    </div>
+    <div class="tabs">
+      <a class="{{ 'on' if zeige == 'offen' }}" href="/?typ={{ typ }}&zeige=offen">nur offene</a>
+      <a class="{{ 'on' if zeige == 'alle' }}" href="/?typ={{ typ }}&zeige=alle">auch erledigte</a>
+    </div>
+  </div>
+  {% if items %}
+  <table>
+    <tr><th>Fahrer</th><th>Was</th><th>Zuletzt</th><th>Fällig am</th><th>Status</th><th>Hinweis</th></tr>
+    {% for it in items %}
+    <tr>
+      <td><a href="/fahrer/{{ it.fahrer_id }}">{{ name(fahrer[it.fahrer_id]) }}</a></td>
+      <td>{{ it.was }}</td>
+      <td>{% if it.termin_id %}<a href="/termin/{{ it.termin_id }}">{{ it.letzte|datum }}</a>{% else %}{{ it.letzte|datum }}{% endif %}</td>
+      <td>{{ it.faellig|datum }}</td>
+      <td><span class="tag {{ it.status }}">{{ STATUS_LABEL[it.status] }}</span></td>
+      <td class="small">{{ it.hinweis }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% elif not aktiv %}
+  <p>Noch keine Fahrer erfasst. <a href="/fahrer/neu">Fahrer anlegen</a> oder <a href="/termine?neu=fahrer">ein Einweisungsprotokoll einlesen</a> – dabei lassen sich die Fahrer direkt aus der Liste anlegen.</p>
+  {% else %}
+  <p class="ok">Alles erledigt – nichts überfällig oder bald fällig.</p>
+  {% endif %}
+  <p class="small muted noprint" style="margin-bottom:0">
+    <a href="/export.xlsx">Excel-Liste herunterladen</a> · <a href="/druck" target="_blank">Druckansicht</a>
+  </p>
+</div>
+{% endblock %}
