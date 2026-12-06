@@ -1,6 +1,6 @@
 # Änderungen
 
-## 1.0.0 (unveröffentlicht)
+## 1.0.0 – 06.12.2026
 
 - Fahrer mit Führerscheinklassen (Ablaufdatum bei C1/C/CE/D …), Sonderrechten ja/nein, Schlüsseln, aktiv/ausgeschieden
 - Führerscheinkontrolle und Blaulichtunterweisung getrennt geführt, einzeln oder als Sammeltermin
