@@ -459,7 +459,9 @@ async def termin_save(request: Request, tid: str):
                 if fid in known:
                     f = store.find(d["fahrer"], fid)
                     have = {e["klasse"] for e in f["klassen"]}
-                    f["klassen"] += [{"klasse": k, "gueltig_bis": ""} for k in K.split(row.get("klassen", "")) if k not in have]
+                    neu = [k for k in K.split(row.get("klassen", "")) if k not in have]
+                    f["klassen"] += [{"klasse": k, "gueltig_bis": ""} for k in neu]
+                    _taken_over(t, fid, neu)
                 # "letzte Schulung §35 + §38" on an Einweisungsbogen -> its own Blaulichtunterweisung
                 fid = _s(form, f"sonderrechte_{i}")
                 sr = K.parse_date(row.get("sonderrechte"))
@@ -552,8 +554,10 @@ async def termin_new_driver(request: Request, tid: str):
         kl = [{"klasse": k, "gueltig_bis": bis.isoformat() if bis and k in K.BEFRISTET else ""} for k in K.split(row.get("klassen", ""))]
         geb = K.parse_date(row.get("geburtsdatum"))
         f = store.new_fahrer(name=row.get("name", ""), vorname=row.get("vorname", ""), klassen=kl,
-                             geburtsdatum=geb.isoformat() if geb else "", registernummer=row.get("registernummer", ""))
+                             geburtsdatum=geb.isoformat() if geb else "", registernummer=row.get("registernummer", ""),
+                             quelle=tid)
         d["fahrer"].append(f)
+        _taken_over(t, f["id"], [k["klasse"] for k in kl])
         t["teilnehmer"].append(f["id"])
         return f
     try:
@@ -569,14 +573,12 @@ async def termin_delete(request: Request, tid: str):
     if form.get("sicher") != "1":
         return back(f"/termin/{tid}", "Zum Löschen bitte das Kästchen anhaken")
 
-    def fn(d):
-        t = store.find(d["termine"], tid)
-        d["termine"].remove(t)
-        return t
-    t = store.update(fn)
-    for x in t["dateien"]:
-        images.delete(x["datei"])
-    return back("/termine", "Termin gelöscht")
+    try:
+        gone, undone = store.update(lambda d: _delete_termine(d, {store.find(d["termine"], tid)["id"]}))
+    except KeyError:
+        raise HTTPException(404)
+    _delete_files(gone)
+    return back("/termine", "Termin gelöscht" + undone)
 
 
 @app.post("/termine/loeschen")
@@ -589,15 +591,56 @@ async def termine_delete(request: Request):
     if form.get("sicher") != "1":
         return back("/termine", "Zum Löschen bitte „wirklich löschen“ anhaken")
 
-    def fn(d):
-        gone = [t for t in d["termine"] if t["id"] in ids]
-        d["termine"] = [t for t in d["termine"] if t["id"] not in ids]
-        return gone
-    gone = store.update(fn)
+    gone, undone = store.update(lambda d: _delete_termine(d, ids))
+    _delete_files(gone)
+    return back("/termine", f"{len(gone)} Termin(e) gelöscht" + undone)
+
+
+def _taken_over(t: dict[str, Any], fid: str, klassen: list[str]) -> None:
+    """Remember which classes a Termin added to a driver, so deleting the Termin takes them back."""
+    if klassen:
+        have = t.setdefault("uebernommen", {}).setdefault(fid, [])
+        have += [k for k in klassen if k not in have]
+
+
+def _delete_termine(d: dict[str, Any], ids: set[str]) -> tuple[list[dict[str, Any]], str]:
+    """Delete Termine and undo what they put into the drivers: the classes taken over from the
+    protocol, the Blaulichtunterweisung derived from it, and drivers created from it that nothing
+    else refers to (no other Termin, no keys, no documents). Returns the deleted Termine and a note."""
+    chosen = set(ids)
+    ids = chosen | {t["id"] for t in d["termine"] if t.get("quelle") in chosen}  # derived Blaulichtunterweisungen
+    gone = [t for t in d["termine"] if t["id"] in ids]
+    d["termine"] = [t for t in d["termine"] if t["id"] not in ids]
+    used = {fid for t in d["termine"] for fid in t.get("teilnehmer", [])}
+    removed = [f for f in d["fahrer"] if f.get("quelle") in ids and f["id"] not in used
+               and not f.get("schluessel") and not f.get("dokumente")]
+    d["fahrer"] = [f for f in d["fahrer"] if f not in removed]
+    still = {(fid, k) for t in d["termine"] for fid, ks in (t.get("uebernommen") or {}).items() for k in ks}
+    fahrer = {f["id"]: f for f in d["fahrer"]}
+    klassen = 0
     for t in gone:
-        for x in t["dateien"]:
+        for fid, ks in (t.get("uebernommen") or {}).items():
+            f = fahrer.get(fid)
+            if not f:
+                continue
+            drop = {k for k in ks if (fid, k) not in still}
+            klassen += sum(1 for e in f["klassen"] if e["klasse"] in drop)
+            f["klassen"] = [e for e in f["klassen"] if e["klasse"] not in drop]
+    abgeleitet = sum(1 for t in gone if t["id"] not in chosen)
+    parts = []
+    if klassen:
+        parts.append(f"{klassen} übernommene Klasse(n) entfernt")
+    if abgeleitet:
+        parts.append(f"{abgeleitet} daraus abgeleitete Blaulichtunterweisung(en) gelöscht")
+    if removed:
+        parts.append(f"{len(removed)} daraus angelegte(r) Fahrer gelöscht ({', '.join(store.full_name(f) for f in removed)})")
+    return gone, (" – " + ", ".join(parts)) if parts else ""
+
+
+def _delete_files(termine: list[dict[str, Any]]) -> None:
+    for t in termine:
+        for x in t.get("dateien", []):
             images.delete(x["datei"])
-    return back("/termine", f"{len(gone)} Termin(e) gelöscht")
 
 
 @app.post("/fahrerliste/loeschen")

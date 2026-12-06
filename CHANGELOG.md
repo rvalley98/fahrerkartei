@@ -10,4 +10,5 @@
 - Stapel von Einweisungsbögen je Person, Prüf-Warteschlange, Fahrzeug vom Bogen, Schulung §35/38 als Blaulichtunterweisung
 - Geburtsdatum für sicheren Namensabgleich; quer fotografierte Seiten werden aufgerichtet
 - Fahrzeuge mit benötigter Klasse, Fahrzeugeinweisungen, Übersicht „Wer darf was fahren?“
+- Termin löschen nimmt zurück, was er beim Fahrer eingetragen hat: übernommene Klassen, die daraus abgeleitete Blaulichtunterweisung und daraus angelegte Fahrer, die sonst nirgends vorkommen
 - Excel-Export und Druckansicht

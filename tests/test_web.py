@@ -1,5 +1,6 @@
 import datetime as dt
 import io
+import urllib.parse
 
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -118,6 +119,55 @@ def test_recognition_suggests_and_creates_driver():
     assert set(t["teilnehmer"]) == {f["id"], lea["id"]} and t["erkennung"]["uebernommen"]
     assert [e["klasse"] for e in store.find(data["fahrer"], f["id"])["klassen"]] == ["B", "BE", "C1E"]
     assert "auf Prüfung" not in c.get("/").text
+
+
+def _recognised_termin(c, rec, art="blaulicht"):
+    r = c.post("/termine/neu", data={"art": art, "erkennen": "1"},
+               files=[("dateien", ("p.jpg", jpg(), "image/jpeg"))], follow_redirects=False)
+    tid = r.headers["location"].split("/termin/")[1].split("?")[0]
+    worker.process(tid, rec)
+    return tid
+
+
+def test_deleting_a_termin_undoes_what_it_put_into_the_drivers():
+    c = client(FakeRecognizer())
+    f = new_driver(c, **{f"k_{store_index('B')}": "1"})
+    keep = _recognised_termin(c, FakeRecognizer())
+    tid = _recognised_termin(c, FakeRecognizer())
+    # the other Termin took over C1E too (not BE): C1E stays when this one is deleted
+    store.update(lambda d: store.find(d["termine"], keep).__setitem__("uebernommen", {f["id"]: ["C1E"]}))
+    c.post(f"/termin/{tid}/neuer-fahrer", data={"index": "1"})
+    lea = next(x for x in store.load()["fahrer"] if x["name"] == "Neu")
+    c.post(f"/termin/{tid}", data={"art": "blaulicht", "datum": "2026-03-14", "teilnehmer": [f["id"], lea["id"]],
+                                   "klassen_0": f["id"]})
+    assert [e["klasse"] for e in store.find(store.load()["fahrer"], f["id"])["klassen"]] == ["B", "BE", "C1E"]
+
+    r = c.post(f"/termin/{tid}/loeschen", data={"sicher": "1"}, follow_redirects=False)
+    note = urllib.parse.unquote_plus(r.headers["location"])
+    assert "1 übernommene Klasse(n) entfernt" in note and "(Neu, Lea)" in note, note
+    data = store.load()
+    assert [e["klasse"] for e in store.find(data["fahrer"], f["id"])["klassen"]] == ["B", "C1E"]
+    assert lea["id"] not in {x["id"] for x in data["fahrer"]}  # created from it and used nowhere else
+    assert [t["id"] for t in data["termine"]] == [keep]
+
+
+def test_deleting_an_einweisung_removes_the_derived_blaulicht_but_keeps_used_drivers():
+    c = client(FormRecognizer())
+    f = new_driver(c)
+    tid = _recognised_termin(c, FormRecognizer(), art="fahrer")
+    c.post(f"/termin/{tid}/neuer-fahrer", data={"index": "0"})
+    neu = next(x for x in store.load()["fahrer"] if x["id"] != f["id"])
+    c.post(f"/termin/{tid}", data={"art": "fahrer", "datum": "2026-03-21", "teilnehmer": [neu["id"]],
+                                   "sonderrechte_0": neu["id"]})
+    store.update(lambda d: d["termine"].append(store.new_termin("fs", datum="2026-04-01", teilnehmer=[neu["id"]])))
+    assert len([t for t in store.load()["termine"] if t["art"] == "blaulicht"]) == 1
+
+    r = c.post("/termine/loeschen", data={"auswahl": [tid], "sicher": "1"}, follow_redirects=False)
+    assert "1 daraus abgeleitete Blaulichtunterweisung(en) gelöscht" in urllib.parse.unquote_plus(r.headers["location"])
+    data = store.load()
+    assert not [t for t in data["termine"] if t["art"] == "blaulicht"]
+    kept = store.find(data["fahrer"], neu["id"])  # still on the Führerscheinkontrolle: stays
+    assert kept["klassen"] == []  # but the classes it got from the deleted form are gone
 
 
 def test_vehicles_and_settings():
